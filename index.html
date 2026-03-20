@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>WOLFSTATION | Symbiote Threat (A1)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base: #050505;
+            --bg-card: #0d0d0f;
+            --brand-accent: #00F0FF; 
+            --brand-secondary: #A335EE;
+            --hp-red: #ff4d4d;
+            --text-main: #f8fafc;
+            --text-sub: #94a3b8;
+        }
+
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        h1, h2, h3, .brand-font { font-family: 'Rajdhani', sans-serif; text-transform: uppercase; }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+
+        /* SPECTRAL LAYER */
+        body::before {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.15) 50%), linear-gradient(90deg, rgba(0, 240, 255, 0.015), rgba(0, 0, 0, 0), rgba(163, 53, 238, 0.015));
+            z-index: 5;
+            background-size: 100% 3px, 3px 100%;
+            pointer-events: none;
+            opacity: 0.6;
+        }
+
+        /* VS HUD PERSISTENT */
+        #hud-top {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            padding: 15px 40px;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.9), transparent);
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+        }
+
+        .hud-bar-container { width: 200px; height: 10px; background: rgba(255,255,255,0.05); border-radius: 6px; overflow: hidden; position: relative; border: 1px solid rgba(255,255,255,0.1); }
+        .hud-bar-fill { height: 100%; transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .glow-cyan { box-shadow: 0 0 20px var(--brand-accent); }
+        .glow-purple { box-shadow: 0 0 20px var(--brand-secondary); }
+
+        /* MISSION CARDS */
+        .glass-card { 
+            background: var(--bg-card); 
+            border-radius: 20px;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            position: relative;
+            z-index: 10;
+        }
+
+        /* EASY READER VOCABULARY - PRECISE STYLING */
+        .context-box {
+            background: #111111;
+            border-radius: 16px;
+            border-left: 2px solid var(--brand-accent);
+            border-bottom: 2px solid var(--brand-accent);
+            padding: 32px;
+            font-size: 1.5rem;
+            line-height: 1.6;
+            color: #cccccc;
+            font-weight: 600;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+        }
+        .vocab-word { 
+            color: var(--brand-accent); 
+            font-weight: 800; 
+            cursor: pointer; 
+            transition: all 0.2s ease; 
+        }
+        .vocab-word:hover, .vocab-word.active { 
+            color: white; 
+            text-shadow: 0 0 12px var(--brand-accent); 
+        }
+        .intel-sidebar { background: #0a0a0c; border: 1px solid rgba(255,255,255,0.1); border-radius: 24px; padding: 2.5rem; box-shadow: 0 20px 50px rgba(0,0,0,0.8); }
+
+        /* DRAG AND DROP VOCABULARY - MINIMALIST */
+        .draggable-word { 
+            color: white; 
+            font-size: 1.25rem;
+            font-weight: 600;
+            cursor: pointer; 
+            transition: all 0.2s; 
+            padding: 8px 16px;
+            border-radius: 8px;
+            display: inline-block;
+            z-index: 100;
+            user-select: none;
+        }
+        .draggable-word:hover, .draggable-word.selected { 
+            color: var(--brand-accent); 
+            text-shadow: 0 0 10px rgba(0, 240, 255, 0.6); 
+        }
+        
+        .drop-zone { 
+            background: transparent; 
+            border: 1px solid transparent; 
+            border-radius: 12px; 
+            padding: 16px; 
+            transition: all 0.3s; 
+            display: flex; 
+            flex-direction: column; 
+            cursor: pointer;
+        }
+        .drop-zone:hover, .drop-zone.hovered { border-color: rgba(255,255,255,0.1); background: rgba(255,255,255,0.02); }
+        .drop-target-area { 
+            min-height: 30px; 
+            display: flex; 
+            align-items: center; 
+            margin-top: 12px; 
+            transition: all 0.3s; 
+        }
+
+        /* SCRIPT ANALYSIS */
+        .script-item { background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 16px; padding: 1.5rem 2rem; margin-bottom: 12px; transition: all 0.3s; cursor: pointer; position: relative; }
+        .script-item:hover { border-color: var(--brand-accent); background: rgba(0, 240, 255, 0.05); }
+        .script-item.active { border-color: var(--brand-accent); background: rgba(0, 240, 255, 0.1); box-shadow: 0 0 20px rgba(0, 240, 255, 0.2); transform: translateX(10px); }
+        .script-item .highlight { color: var(--brand-accent); border-bottom: 2px solid var(--brand-accent); }
+
+        /* INTERACTIVE SKILL TREE */
+        .skill-node { width: 70px; height: 70px; border: 2px solid #1a1a1c; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #111; transition: all 0.4s; cursor: pointer; position: relative; z-index: 20; box-shadow: inset 0 0 10px rgba(0,0,0,0.8); }
+        .skill-node.active { border-color: var(--brand-accent); box-shadow: 0 0 25px var(--brand-accent); background: rgba(0, 240, 255, 0.15); }
+        .skill-node.locked { opacity: 0.4; filter: grayscale(1); }
+
+        /* DRILL & DECISION BUTTONS */
+        .choice-btn { width: 100%; text-align: left; padding: 24px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; transition: all 0.3s; position: relative; overflow: hidden; z-index: 10; }
+        .choice-btn:hover:not(.locked) { background: rgba(0, 240, 255, 0.08); border-color: var(--brand-accent); }
+        .choice-btn.correct { background: rgba(0, 240, 255, 0.15) !important; border-color: var(--brand-accent) !important; color: white !important; }
+        .choice-btn.wrong { background: rgba(255, 77, 77, 0.15) !important; border-color: var(--hp-red) !important; }
+
+        /* DRAWERS */
+        .drawer { background: #08080a; border-left: 1px solid rgba(255,255,255,0.1); transform: translateX(100%); transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1); z-index: 5000; }
+        .drawer.active { transform: translateX(0); }
+
+        /* FOOTER CONSOLE */
+        #nav-console {
+            bottom: 20px; left: 50%; transform: translateX(-50%);
+            width: calc(100% - 40px); max-width: 1200px;
+            background: rgba(10, 10, 12, 0.98); backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.1); border-radius: 20px;
+            padding: 12px 28px; z-index: 2000; box-shadow: 0 20px 40px rgba(0,0,0,0.9);
+        }
+
+        #game-over { display: none; position: fixed; inset: 0; background: rgba(25, 0, 0, 0.98); z-index: 6000; flex-direction: column; align-items: center; justify-content: center; }
+
+        .fade-in { animation: fadeIn 0.4s ease forwards; }
+        .slide-down { animation: slideDown 0.4s ease forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-15px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* FLASH EFFECTS FOR COMBAT */
+        .flash-white { animation: flashWhite 0.4s ease-out forwards; }
+        @keyframes flashWhite { 0% { background-color: rgba(255,255,255,0.8); } 100% { background-color: transparent; } }
+        
+        .flash-red { animation: flashRed 0.4s ease-out forwards; }
+        @keyframes flashRed { 0% { background-color: rgba(255,0,0,0.6); } 100% { background-color: transparent; } }
+
+        .video-container { position: relative; padding-bottom: 56.25%; height: 0; border-radius: 16px; overflow: hidden; box-shadow: 0 30px 60px rgba(0,0,0,0.8); border: 1px solid rgba(255,255,255,0.1); z-index: 10; }
+        .video-container iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+
+        .crt-overlay { position: absolute; inset: 0; background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%); background-size: 100% 4px; pointer-events: none; z-index: 5; }
+    </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden text-sm">
+
+    <!-- COMBAT FLASH OVERLAY -->
+    <div id="flash-overlay" class="fixed inset-0 pointer-events-none z-[9999] bg-transparent"></div>
+
+    <!-- HUD (VS MODE) -->
+    <div id="hud-top">
+        <div class="flex items-center justify-between w-full max-w-6xl mx-auto">
+            <!-- Player HP -->
+            <div class="flex flex-col gap-2 w-1/3">
+                <span class="text-[10px] font-black brand-font text-[var(--brand-accent)] uppercase tracking-[0.4em]">SPIDER-MAN HP</span>
+                <div class="hud-bar-container w-full"><div id="hp-bar" class="hud-bar-fill bg-[var(--brand-accent)] glow-cyan" style="width: 100%;"></div></div>
+            </div>
+            
+            <!-- VS Tag -->
+            <div class="w-1/3 text-center">
+                <span class="brand-font text-4xl font-black text-white italic opacity-80 drop-shadow-lg">VS</span>
+            </div>
+
+            <!-- Boss HP -->
+            <div class="flex flex-col gap-2 w-1/3 items-end">
+                <span class="text-[10px] font-black brand-font text-[var(--brand-secondary)] uppercase tracking-[0.4em]">SYMBIOTE HP</span>
+                <div class="hud-bar-container w-full bg-white/5"><div id="boss-hp-bar" class="hud-bar-fill bg-[var(--brand-secondary)] glow-purple float-right" style="width: 100%;"></div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <main id="dashboard" class="flex-grow flex flex-col items-center justify-center relative bg-black px-6">
+        <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1608889825103-eb5ed706fc64?w=1600&q=80')] bg-cover bg-center opacity-10 blur-sm"></div>
+        <div class="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-transparent"></div>
+        
+        <div class="max-w-4xl w-full text-center space-y-8 animate-in fade-in relative z-10">
+            <div class="w-64 h-64 md:w-72 md:h-72 mx-auto bg-[#111] rounded-[40px] relative overflow-hidden shadow-[0_0_50px_rgba(163,53,238,0.2)] border border-[var(--brand-secondary)]/30 mb-6">
+                <img src="https://images.unsplash.com/photo-1608889825103-eb5ed706fc64?w=800&q=80" class="absolute inset-0 w-full h-full object-cover opacity-60 grayscale">
+                <div class="crt-overlay"></div>
+                <div class="absolute inset-0 flex items-center justify-center z-10">
+                    <i class="fas fa-spider text-7xl text-[var(--brand-secondary)] drop-shadow-[0_0_30px_rgba(163,53,238,0.8)]"></i>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <h1 class="brand-font text-6xl md:text-8xl font-black text-white tracking-tighter leading-none uppercase">SYMBIOTE<br><span class="text-[var(--brand-secondary)]">THREAT</span></h1>
+                <p class="text-sm md:text-base text-[var(--brand-accent)] font-black uppercase tracking-[0.4em] mb-4">Level A1 Mission</p>
+            </div>
+
+            <button onclick="startMission()" class="mt-6 px-16 py-6 bg-white text-black font-black text-xl uppercase tracking-[0.3em] rounded-full hover:scale-105 transition-all shadow-[0_0_40px_rgba(255,255,255,0.3)]">
+                ENGAGE COMBAT
+            </button>
+        </div>
+    </main>
+
+    <!-- ARENA -->
+    <main id="mission-arena" class="hidden flex-grow flex flex-col overflow-hidden relative bg-black pb-32">
+        <div id="mission-content" class="flex-grow overflow-y-auto px-6 py-32 flex flex-col items-center"></div>
+    </main>
+
+    <!-- FOOTER NAV WITH TACTICAL INPUT -->
+    <footer id="nav-console" class="hidden fixed">
+        <div class="flex items-center gap-6 w-1/4 shrink-0">
+            <button onclick="goHome()" class="text-[#555] hover:text-red-500 transition-colors"><i class="fas fa-power-off text-xl"></i></button>
+            <div class="flex flex-col hidden lg:flex">
+                <span id="console-title" class="text-[10px] font-black text-white uppercase tracking-widest truncate">Sector 01</span>
+                <span id="console-type" class="text-[8px] font-bold text-[var(--brand-accent)] uppercase tracking-widest truncate">Protocol</span>
+            </div>
+        </div>
+        <div class="flex flex-col items-center gap-3 flex-grow max-w-sm mx-auto">
+            <div class="flex items-center justify-between w-full px-4">
+                <button onclick="prevStep()" class="text-white/30 hover:text-white transition-colors"><i class="fas fa-chevron-left text-2xl"></i></button>
+                <span id="console-counter" class="text-xs font-black text-[#888] tracking-[0.5em] uppercase">01 / 32</span>
+                <button onclick="nextStep()" class="text-white hover:scale-110 transition-transform"><i class="fas fa-chevron-right text-2xl"></i></button>
+            </div>
+            <div class="w-full h-1 bg-white/10 rounded-full overflow-hidden"><div id="progress-bar" class="h-full bg-[var(--brand-accent)] transition-all duration-300" style="width: 0%;"></div></div>
+        </div>
+        <div class="flex items-center justify-end gap-4 w-1/3 shrink-0">
+            <button onclick="toggleLessonNavigator()" class="text-[#555] hover:text-white transition-colors" title="Mission Map"><i class="fas fa-map-marked-alt text-xl"></i></button>
+            <div class="hidden md:flex items-center bg-[#050505] border border-white/10 rounded-xl px-4 py-3 w-full max-w-[220px] transition-all" id="quick-note-container">
+                <i class="fas fa-pen text-[var(--brand-accent)] mr-3 text-[10px]"></i>
+                <input id="quick-note-input" type="text" placeholder="Quick tactical note..." class="bg-transparent text-white text-xs w-full focus:outline-none font-mono" onkeypress="handleQuickNote(event)">
+            </div>
+            <button onclick="toggleWhiteboard()" class="w-12 h-12 bg-[var(--brand-accent)] text-black rounded-xl hover:scale-105 transition-transform shadow-[0_0_15px_rgba(0,240,255,0.4)] flex items-center justify-center shrink-0" title="Open Full Board">
+                <i class="fas fa-chalkboard text-xl"></i>
+            </button>
+        </div>
+    </footer>
+
+    <!-- DRAWERS -->
+    <aside id="whiteboard" class="fixed right-0 top-0 h-screen w-96 drawer flex flex-col pt-20">
+        <div class="p-8 border-b border-white/5 flex justify-between items-center bg-[#0a0a0a]">
+            <h2 class="brand-font font-bold text-3xl text-[var(--brand-accent)] tracking-widest uppercase">Tactical Board</h2>
+            <button onclick="toggleWhiteboard()" class="text-white hover:text-[var(--hp-red)] transition-colors"><i class="fas fa-times text-2xl"></i></button>
+        </div>
+        <textarea id="wb-text" class="flex-grow bg-[#050505] text-[var(--brand-accent)] p-8 resize-none focus:outline-none font-mono text-sm leading-relaxed" placeholder="> Saved notes will appear here..."></textarea>
+    </aside>
+
+    <aside id="lesson-navigator" class="fixed right-0 top-0 h-screen w-80 drawer flex flex-col pt-20">
+        <div class="p-6 border-b border-white/5 bg-[#0a0a0a] flex justify-between items-center">
+            <h2 class="text-white font-black uppercase tracking-widest text-lg">Mission Map</h2>
+            <button onclick="toggleLessonNavigator()" class="text-white"><i class="fas fa-times text-xl"></i></button>
+        </div>
+        <div id="nav-steps-list" class="flex-grow overflow-y-auto p-4 space-y-2"></div>
+    </aside>
+
+    <!-- GAME OVER -->
+    <div id="game-over">
+        <h2 class="brand-font text-9xl font-black text-[var(--hp-red)] mb-4 italic tracking-tighter">DEFEATED</h2>
+        <p class="text-white/60 mb-12 text-xl uppercase tracking-[0.5em] font-bold">The Symbiote has consumed you.</p>
+        <button onclick="restartMission()" class="px-16 py-6 bg-white text-black font-black uppercase tracking-widest rounded-full text-xl shadow-[0_0_50px_rgba(255,255,255,0.3)] hover:scale-105 transition-transform">Re-Sync Sequence</button>
+    </div>
+
+    <script>
+        // --- GAME STATE ---
+        let state = { hp: 100, bossHp: 100, xp: 0, current: 0 };
+
+        function updateHUD() {
+            document.getElementById('hp-bar').style.width = state.hp + '%';
+            document.getElementById('boss-hp-bar').style.width = state.bossHp + '%';
+            
+            if (state.hp <= 0) {
+                document.getElementById('game-over').style.display = 'flex';
+            }
+        }
+
+        function dealDamageToBoss(amt) { 
+            state.bossHp = Math.max(0, state.bossHp - amt); 
+            updateHUD(); 
+            const flash = document.getElementById('flash-overlay');
+            flash.className = 'fixed inset-0 pointer-events-none z-[9999] flash-white';
+            setTimeout(() => { flash.className = 'fixed inset-0 pointer-events-none z-[9999] bg-transparent'; }, 400);
+        }
+
+        function takeDamage(amt) { 
+            state.hp = Math.max(0, state.hp - amt); 
+            updateHUD(); 
+            const flash = document.getElementById('flash-overlay');
+            flash.className = 'fixed inset-0 pointer-events-none z-[9999] flash-red';
+            setTimeout(() => { flash.className = 'fixed inset-0 pointer-events-none z-[9999] bg-transparent'; }, 400);
+        }
+
+        function gainXP(amt) {
+            state.xp += amt; 
+        }
+
+        function restartMission() { 
+            state.hp = 100; 
+            state.bossHp = 100; 
+            document.getElementById('game-over').style.display = 'none'; 
+            goHome(); 
+        }
+
+        function handleQuickNote(e) {
+            if (e.key === 'Enter') {
+                const val = e.target.value;
+                if(val) {
+                    const wb = document.getElementById('wb-text');
+                    wb.value += (wb.value ? '\n' : '') + `> ${val}`;
+                    e.target.value = '';
+                    gainXP(10);
+                    const container = document.getElementById('quick-note-container');
+                    container.classList.add('border-[var(--brand-accent)]', 'bg-[var(--brand-accent)]/10');
+                    setTimeout(() => {
+                        container.classList.remove('border-[var(--brand-accent)]', 'bg-[var(--brand-accent)]/10');
+                    }, 300);
+                }
+            }
+        }
+
+        const esc = (s) => s.replace(/'/g, "\\'");
+
+        function shuffleArray(array) {
+            let curId = array.length;
+            while (0 !== curId) {
+                let randId = Math.floor(Math.random() * curId);
+                curId -= 1;
+                let tmp = array[curId];
+                array[curId] = array[randId];
+                array[randId] = tmp;
+            }
+            return array;
+        }
+
+        const TYPES = { GUIDE: "Protocol", WARMUP: "Sync", LORE: "Intel", VOCAB: "Lexicon", DRAG: "Data Link", VIDEO: "Cutscene", SCRIPT: "Analysis", GRAMMAR: "SkillTree", DRILL: "Combat", STAND: "Decision", SPEAKING: "Arena", WRAP: "Complete", HOMEWORK: "Offline" };
+        
+        function step(type, title, html, teacherHint = "Facilitate squad intel.") { return { type, title, html, teacherHint }; }
+
+        // --- VOCABULARY DATABASE ---
+        const vocabDB = {
+            'hero': {syn: "Savior", def: "A very brave person who saves others.", question: "Who is a hero in real life?", starter: "In real life, a hero is..."},
+            'help': {syn: "Support", def: "To make things easier or better for someone.", question: "Do you like to help your friends?", starter: "Yes, I help my friends when..."},
+            'crazy': {syn: "Wild", def: "Not normal; wild or dangerous.", question: "What is a crazy thing you want to do?", starter: "A crazy thing I want to do is..."},
+            'together': {syn: "United", def: "With another person; not alone.", question: "What do you like to do together with your family?", starter: "Together with my family, I like to..."},
+            'building': {syn: "Structure", def: "A tall place with many floors.", question: "Is your building tall or small?", starter: "My building is..."},
+            'handle': {syn: "Control", def: "To control a difficult situation or problem.", question: "Can you handle stress well?", starter: "I can/cannot handle stress well because..."}
+        };
+
+        function handleVocabClick(el, wordKey) {
+            document.querySelectorAll('.vocab-word').forEach(w => w.classList.remove('active'));
+            el.classList.add('active');
+            const data = vocabDB[wordKey];
+            if(data) {
+                document.getElementById('v-word').innerText = wordKey;
+                document.getElementById('v-syn').innerText = data.syn;
+                document.getElementById('v-def').innerText = '"' + data.def + '"';
+                document.getElementById('v-question').innerText = data.question;
+                document.getElementById('v-starter').innerText = 'STARTER: "' + data.starter + '"';
+            }
+        }
+
+        // --- TEMPLATES ---
+        const bGuide = (focus, points, tip) => step(TYPES.GUIDE, "Command Briefing", `
+            <div class="max-w-4xl w-full mx-auto space-y-8 animate-in fade-in">
+                <p class="text-[var(--brand-accent)] font-black uppercase tracking-[0.5em] text-[10px] mb-4">Level A1 Clearance Required</p>
+                <h2 class="brand-font text-6xl font-black text-white tracking-tighter leading-tight uppercase">${focus}</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    ${points.map(p => `<div class="glass-card p-8 border-l-4 border-[var(--brand-secondary)]"><p class="text-lg text-white font-medium leading-relaxed">${p}</p></div>`).join('')}
+                </div>
+                <div class="p-8 bg-white/5 rounded-xl border border-dashed border-white/20"><p class="text-base text-white/50 italic leading-relaxed font-medium">${tip}</p></div>
+            </div>
+        `);
+
+        const bPreWatch = (title, quote, question, starter) => step(TYPES.WARMUP, title, `
+            <div class="max-w-4xl mx-auto flex flex-col items-center justify-center min-h-[50vh] text-center space-y-10 animate-in fade-in">
+                <p class="text-[10px] font-black text-[var(--brand-accent)] uppercase tracking-[0.5em] mb-2">Pre-Watch Intel</p>
+                <div class="glass-card p-12 border-l-8 border-[var(--brand-secondary)] w-full max-w-3xl relative shadow-2xl">
+                    <i class="fas fa-quote-left absolute top-6 left-6 text-4xl text-white/5"></i>
+                    <p class="text-4xl font-bold text-white italic leading-snug">"${quote}"</p>
+                </div>
+                <h2 class="text-3xl font-black text-white tracking-tighter uppercase mt-8">${question}</h2>
+                <div class="w-full max-w-3xl p-6 bg-[var(--brand-accent)]/10 rounded-xl border border-[var(--brand-accent)]/20 text-left mt-6">
+                    <p class="text-[10px] font-black uppercase tracking-widest text-[var(--brand-accent)] mb-2">Speak</p>
+                    <p class="text-xl font-bold text-white italic">"${starter}"</p>
+                </div>
+            </div>
+        `);
+
+        // REFINED CONTEXT VOCAB (EXACTLY LIKE IMAGE REFERENCE)
+        const bContextVocab = (title, storyHtml) => step(TYPES.VOCAB, title, `
+            <div class="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-start py-10 animate-in fade-in">
+                <div class="lg:col-span-7 space-y-8">
+                    <p class="text-[10px] font-black text-[var(--brand-accent)] uppercase tracking-[0.4em] mb-2">Intel Stream</p>
+                    <h2 class="brand-font text-6xl font-black text-white tracking-widest uppercase leading-none mb-6">${title}</h2>
+                    <div class="context-box">
+                        ${storyHtml}
+                    </div>
+                    <p class="text-sm font-bold text-[#666] uppercase tracking-widest mt-4"><i class="fas fa-hand-pointer text-[var(--brand-accent)] mr-2 animate-pulse"></i> Click highlighted words to decrypt meaning.</p>
+                </div>
+                <div id="intel-sidebar" class="lg:col-span-5 intel-sidebar flex flex-col min-h-[500px]">
+                    <div class="mb-6">
+                        <p class="text-[10px] font-black text-[#555] uppercase tracking-[0.4em] mb-4">Target Keyword</p>
+                        <p class="brand-font text-6xl text-white font-black leading-tight tracking-widest uppercase" id="v-word">SELECT WORD</p>
+                        <p class="text-sm font-bold text-[var(--brand-secondary)] mt-2 uppercase tracking-widest" id="v-syn">...</p>
+                    </div>
+                    <div class="w-full h-px bg-white/10 mb-8"></div>
+                    <div class="mb-6 flex-grow">
+                        <p class="text-[10px] font-black text-[#555] uppercase tracking-[0.4em] mb-4">Core Definition</p>
+                        <p class="text-2xl text-[#fff] font-medium leading-relaxed italic" id="v-def">Awaiting selection...</p>
+                        <p class="text-[10px] font-black text-[#555] uppercase tracking-[0.4em] mt-8 mb-3">Contextual Query</p>
+                        <p class="text-xl text-[var(--brand-accent)] font-bold leading-snug" id="v-question">...</p>
+                    </div>
+                    <div class="bg-[var(--brand-accent)]/10 p-6 rounded-xl border-l-4 border-[var(--brand-accent)] mt-auto">
+                        <p class="text-[10px] font-black text-[var(--brand-accent)] uppercase tracking-widest mb-2">Speak</p>
+                        <p class="text-lg font-bold text-white italic" id="v-starter">"..."</p>
+                    </div>
+                </div>
+            </div>
+        `);
+
+        // REFINED DRAG AND DROP (EXACTLY LIKE IMAGE REFERENCE)
+        const bDragVocab = (title, words) => {
+            let shuffledWords = shuffleArray([...words]);
+            const wordListHtml = shuffledWords.map(w => `<div id="word-${w.id}" draggable="true" class="draggable-word mx-4" data-word="${w.id}">${w.text}</div>`).join('');
+            
+            const dropZonesHtml = words.map(w => `
+                <div class="drop-zone group" data-target="${w.id}">
+                    <div class="flex items-start gap-4 mb-2">
+                        <i class="fas fa-link text-[var(--brand-accent)] mt-1 opacity-70"></i>
+                        <p class="text-xl font-medium text-white italic leading-snug">"${w.def}"</p>
+                    </div>
+                    <div class="drop-target-area group-hover:brightness-150" id="target-${w.id}">
+                        <span class="text-[10px] uppercase tracking-widest text-[#555] font-black">DROP HERE</span>
+                    </div>
+                    <div id="followup-${w.id}" class="hidden mt-6 pt-4 border-t border-white/10">
+                        <p class="text-sm font-bold text-white mb-1 leading-tight">${w.question}</p>
+                        <p class="text-xs font-bold text-[var(--brand-accent)] italic">"${w.starter}"</p>
+                    </div>
+                </div>
+            `).join('');
+
+            return step(TYPES.DRAG, title, `
+                <div class="max-w-6xl mx-auto flex flex-col min-h-[60vh] py-6 animate-in fade-in">
+                    <div class="text-center mb-12">
+                        <p class="text-[10px] font-black text-[var(--brand-accent)] uppercase tracking-[0.6em] mb-3">Data Link System</p>
+                        <h2 class="brand-font text-6xl font-black text-white tracking-tighter uppercase">Link the Core Data</h2>
+                    </div>
+                    <div class="w-full max-w-5xl mx-auto word-bank flex justify-center flex-wrap mb-16" id="drag-container">
+                        ${wordListHtml}
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-y-12 gap-x-8 w-full max-w-6xl mx-auto">
+                        ${dropZonesHtml}
+                    </div>
+                </div>
+            `);
+        };
+
+        const bScriptAnalysis = (title, lines, targetIdx, analysisData) => {
+            const linesHtml = lines.map((line, i) => {
+                if(i === targetIdx) return `
+                    <div class="script-item active group" onclick="revealIntel(this, '${esc(analysisData.grammar)}', '${esc(analysisData.logic)}', '${esc(analysisData.followup)}', '${esc(analysisData.starter)}')">
+                        <div class="text-3xl font-black leading-tight text-white">
+                            ${line.replace(/\[(.*?)\]/g, '<span class="highlight">$1</span>')}
+                        </div>
+                        <span class="absolute top-3 right-4 text-[8px] font-black uppercase text-[var(--brand-accent)] opacity-0 group-hover:opacity-100 transition-opacity bg-[var(--brand-accent)]/10 px-2 py-1 rounded border border-[var(--brand-accent)]/20">Analyze</span>
+                    </div>`;
+                return `<div class="script-item"><div class="text-2xl font-bold leading-tight text-white/40">${line}</div></div>`;
+            }).join('');
+
+            return step(TYPES.SCRIPT, title, `
+                <div class="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-start animate-in fade-in py-10">
+                    <div class="lg:col-span-7 space-y-2">
+                        <p class="text-[10px] font-black text-white/50 uppercase tracking-[0.3em] mb-6 ml-4">Audio Transcript</p>
+                        ${linesHtml}
+                    </div>
+                    <div class="lg:col-span-5 w-full">
+                        <div class="intel-sidebar sticky top-24 opacity-0 transition-all duration-500 hidden translate-x-8" id="reveal-content">
+                            <div class="flex justify-between items-start mb-6">
+                                <p class="text-[9px] font-black text-[var(--brand-accent)] uppercase tracking-[0.4em]">Grammar Node</p>
+                                <button onclick="hideIntel()" class="text-white/30 hover:text-white transition-colors"><i class="fas fa-times text-xl"></i></button>
+                            </div>
+                            <h3 class="brand-font text-5xl text-white mb-6 tracking-tight uppercase" id="a-grammar">Loading...</h3>
+                            <div class="space-y-4 mb-10">
+                                <p class="text-lg text-white/70 font-medium leading-relaxed" id="a-logic">...</p>
+                            </div>
+                            <div class="bg-[var(--brand-accent)]/10 p-6 rounded-xl border-l-4 border-[var(--brand-accent)] mt-auto">
+                                <p class="text-[9px] font-black text-[#888] uppercase tracking-[0.3em] mb-2">Speak</p>
+                                <p class="text-xl font-bold text-white mb-3 leading-tight" id="a-question">Apply Logic</p>
+                                <p class="text-xs font-bold text-[var(--brand-accent)] italic" id="a-starter">"..."</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `);
+        };
+
+        const bSkillTree = (title, nodes) => step(TYPES.GRAMMAR, title, `
+            <div class="max-w-5xl mx-auto flex flex-col items-center animate-in fade-in py-6">
+                <div class="text-center mb-12">
+                    <h2 class="brand-font text-6xl font-black text-white leading-none mb-4 uppercase">${title}</h2>
+                    <p class="text-[var(--brand-secondary)] uppercase font-black text-xs tracking-[0.6em]">Grammar Core Activated</p>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 w-full max-w-4xl">
+                    ${nodes.map((n, i) => `
+                        <div class="flex flex-col items-center gap-6 group cursor-pointer" onclick="activateSkillNode(this, ${i})">
+                            <div class="skill-node shrink-0 locked"><i class="fas fa-bolt text-2xl text-white/50"></i></div>
+                            <div class="glass-card p-6 w-full text-center border-t-4 border-[#1a1a1c] group-hover:border-[var(--brand-accent)] transition-all">
+                                <p class="text-[10px] font-black uppercase tracking-[0.3em] text-[#888] mb-3">${n.label}</p>
+                                <div class="node-content hidden">
+                                    <p class="text-2xl font-black text-white">${n.ex.replace(/\[(.*?)\]/g, '<span class="text-[var(--brand-accent)]">$1</span>')}</p>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+                <div class="w-full max-w-4xl bg-white/5 p-6 rounded-xl text-center mt-10 border border-white/10"><p class="text-white/60 font-medium">Click the nodes to unlock the structure.</p></div>
+            </div>
+        `);
+
+        const bCombatTrial = (id, instr, prefix, suffix, options, correctIdx, followup, starter) => step(TYPES.DRILL, "Combat Trial", `
+            <div class="max-w-4xl mx-auto w-full flex flex-col items-center py-6 animate-in fade-in">
+                <h2 class="brand-font text-6xl font-black text-[var(--hp-red)] mb-10 tracking-[0.1em] uppercase italic">Combat Arena</h2>
+                <p class="text-[10px] font-black text-[#888] uppercase tracking-[0.4em] mb-6">${instr}</p>
+                <div class="text-4xl md:text-5xl font-black text-white leading-tight w-full text-center mb-16 uppercase tracking-tighter glass-card p-10 shadow-[0_0_30px_rgba(163,53,238,0.1)] border border-[var(--brand-secondary)]/20">
+                    ${prefix} <span id="quiz-blank-${id}" class="inline-block border-b-4 border-[var(--brand-accent)] min-w-[120px] text-[var(--brand-accent)] pb-1 mx-2 uppercase">&nbsp;</span> ${suffix}
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full" id="quiz-options-${id}">
+                    ${options.map((opt, i) => `
+                        <div onclick="handleCombatTrial('${id}', this, ${i === correctIdx}, '${esc(opt)}', '${esc(followup)}', '${esc(starter)}')" class="choice-btn group">
+                            <span class="text-2xl font-black text-white uppercase">${opt}</span>
+                            <i class="fas fa-crosshairs text-[#555] opacity-50 group-hover:text-[var(--brand-accent)] group-hover:opacity-100 transition-all text-xl"></i>
+                        </div>
+                    `).join('')}
+                </div>
+                <div id="followup-box-${id}" class="hidden w-full mt-12 p-8 glass-card border-l-[8px] border-[var(--brand-accent)] text-left animate-in slide-down">
+                    <p class="text-[10px] font-black uppercase text-[var(--brand-accent)] tracking-widest mb-2">Combo Attack</p>
+                    <p class="text-3xl font-bold mb-4 text-white leading-tight">${followup}</p>
+                    <p class="text-lg font-mono text-[var(--brand-accent)] italic font-bold">"${starter}"</p>
+                </div>
+            </div>
+        `);
+
+        const bDecisionClick = (title, optionA, optionB) => step(TYPES.STAND, "Decision", `
+            <div class="max-w-5xl mx-auto w-full flex flex-col items-center space-y-10 py-6 animate-in fade-in text-center">
+                <div class="space-y-2">
+                    <p class="text-[10px] font-black text-[#888] uppercase tracking-[0.6em]">Moral Alignment</p>
+                    <h2 class="brand-font text-6xl font-black text-white tracking-wide uppercase">${title}</h2>
+                    <p class="text-[var(--brand-accent)] text-xs font-bold uppercase tracking-widest animate-pulse mt-2">Click to select your path</p>
+                </div>
+                <div class="w-full flex flex-col md:flex-row gap-6 items-stretch justify-center mt-6">
+                    <button onclick="handleDecisionClick(this, '${esc(optionA.consequence)}', '${esc(optionA.question)}', '${esc(optionA.starter)}')" class="flex-1 p-10 glass-card w-full shadow-xl border-t-4 border-transparent hover:border-[var(--brand-accent)] transition-all group flex flex-col items-center justify-center">
+                        <p class="text-6xl mb-6 group-hover:scale-110 transition-transform drop-shadow-lg">${optionA.icon}</p>
+                        <h3 class="text-2xl font-bold text-white uppercase">${optionA.text}</h3>
+                    </button>
+                    <button onclick="handleDecisionClick(this, '${esc(optionB.consequence)}', '${esc(optionB.question)}', '${esc(optionB.starter)}')" class="flex-1 p-10 glass-card w-full shadow-xl border-t-4 border-transparent hover:border-[var(--hp-red)] transition-all group flex flex-col items-center justify-center">
+                        <p class="text-6xl mb-6 group-hover:scale-110 transition-transform drop-shadow-lg">${optionB.icon}</p>
+                        <h3 class="text-2xl font-bold text-white uppercase">${optionB.text}</h3>
+                    </button>
+                </div>
+                <div id="decision-result" class="hidden w-full max-w-3xl p-8 bg-[#111] rounded-2xl border-l-4 border-[var(--brand-accent)] mt-6 text-left shadow-2xl animate-in slide-down">
+                    <p class="text-[10px] font-black uppercase text-[var(--brand-accent)] tracking-widest mb-3">Consequence</p>
+                    <p class="text-2xl font-bold text-white mb-6 leading-tight" id="decision-consequence"></p>
+                    <div class="w-full h-px bg-white/10 mb-6"></div>
+                    <p class="text-lg font-bold text-white mb-3" id="decision-question"></p>
+                    <p class="text-sm font-mono text-[var(--brand-accent)] italic font-bold" id="decision-starter"></p>
+                </div>
+            </div>
+        `);
+
+        const bSpeaking = (title, prompt, bullets, starter) => step(TYPES.SPEAKING, "Arena", `
+            <div class="max-w-4xl mx-auto w-full flex flex-col items-center justify-center min-h-[60vh] text-center animate-in fade-in py-10">
+                <p class="text-[var(--hp-red)] font-black uppercase tracking-[0.6em] text-[10px] animate-pulse border border-[var(--hp-red)]/30 px-6 py-2 rounded-full mb-10">Boss Arena (Speaking)</p>
+                <h2 class="brand-font text-7xl md:text-8xl font-black tracking-tighter text-white leading-none mb-10 uppercase">${prompt}</h2>
+                ${bullets ? `<div class="flex flex-wrap justify-center gap-4 mb-12">${bullets.map(b => `<span class="px-6 py-2 glass-card text-white font-bold text-sm uppercase tracking-wider">${b}</span>`).join('')}</div>` : ''}
+                <div class="w-full max-w-2xl p-10 glass-card border-l-4 border-[var(--brand-accent)] text-left shadow-2xl">
+                    <p class="text-[10px] font-black uppercase tracking-widest text-[#888] mb-4">Initial Sync</p>
+                    <p class="text-3xl font-medium text-white leading-tight italic">"${starter}"</p>
+                </div>
+            </div>
+        `);
+
+        const bHomework = () => step(TYPES.HOMEWORK, "Homework", `
+            <div class="max-w-4xl mx-auto flex flex-col items-center justify-center min-h-[50vh] text-center space-y-10 animate-in fade-in">
+                <div class="text-8xl drop-shadow-2xl">📝</div>
+                <h2 class="brand-font text-6xl font-black text-white tracking-tighter uppercase">Offline Mission</h2>
+                <div class="glass-card p-10 border-l-8 border-[var(--brand-accent)] w-full max-w-2xl text-left">
+                    <p class="text-xl font-bold text-white mb-6 leading-relaxed">Write 5 sentences about your friends or family. Use the verb "To Be" and "Can".</p>
+                    <p class="text-[#888] font-mono text-sm">Example: "My brother is strong. He can lift heavy things."</p>
+                </div>
+            </div>
+        `);
+
+        const bWrap = () => step(TYPES.WRAP, "Mission Clear", `
+            <div class="text-center space-y-10 max-w-3xl mx-auto flex flex-col items-center justify-center min-h-[60vh] animate-in fade-in">
+                <div class="w-40 h-40 rounded-full bg-[var(--brand-accent)]/10 mx-auto flex items-center justify-center text-7xl border-2 border-[var(--brand-accent)] shadow-[0_0_60px_rgba(0,240,255,0.4)] text-[var(--brand-accent)]">
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+                <h1 class="brand-font text-8xl font-black text-white tracking-tighter mb-4 uppercase">MISSION <br> <span class="text-[var(--brand-accent)]">COMPLETE</span></h1>
+                <p class="text-xl text-[#888] font-bold tracking-widest uppercase">To Be & Can Protocols Synchronized.</p>
+                <button onclick="goHome()" class="mt-8 px-12 py-5 bg-white text-black font-black uppercase tracking-[0.2em] text-sm hover:scale-105 transition-all rounded-xl shadow-2xl">Return to Hub</button>
+            </div>
+        `);
+
+        // --- MISSION DATA (EXACTLY 32 STEPS) ---
+        const lessonData = [
+            bGuide("Mission Targets", ["A1 Grammar: Verb To Be (Am/Is/Are)", "A1 Grammar: Modal CAN (Ability)", "Vocabulary: Superheroes & Action"], "Encourage simple, clear sentences. Focus on positive and negative forms."),
+            bGuide("Vitals Check", ["-20 HP per mistake", "+10 Damage to Boss per hit", "Goal: Defeat Symbiote"], "Use the Tactical Note input below to quickly save corrections."),
+            
+            step(TYPES.COVER, "Cover", `
+                <div class="text-center space-y-12 min-h-[50vh] flex flex-col justify-center items-center animate-in fade-in">
+                    <div class="w-64 h-64 bg-[#111] rounded-[40px] flex items-center justify-center shadow-[0_0_50px_rgba(255,77,77,0.2)] relative overflow-hidden border border-white/10">
+                        <img src="https://images.unsplash.com/photo-1608889825103-eb5ed706fc64?w=800&q=80" class="absolute inset-0 w-full h-full object-cover opacity-60 grayscale">
+                        <div class="crt-overlay"></div>
+                        <i class="fas fa-spider text-7xl text-[var(--hp-red)] relative z-10 drop-shadow-[0_0_20px_rgba(255,77,77,0.8)]"></i>
+                    </div>
+                    <div class="space-y-4">
+                        <h1 class="brand-font text-8xl font-black text-white tracking-tighter leading-none uppercase">SYMBIOTE <br><span class="text-[var(--hp-red)]">THREAT</span></h1>
+                        <p class="text-xl text-[var(--brand-accent)] font-bold uppercase tracking-[0.4em]">Level A1 Mission</p>
+                    </div>
+                </div>
+            `),
+
+            step(TYPES.WARMUP, "Initial Sync", `
+                <div class="max-w-4xl mx-auto flex flex-col items-center justify-center min-h-[50vh] text-center space-y-12 animate-in fade-in">
+                    <div class="text-8xl drop-shadow-2xl">🦸‍♂️</div>
+                    <h2 class="text-5xl md:text-6xl font-black text-white tracking-tighter leading-tight uppercase">Who is your favorite superhero?</h2>
+                    <div class="glass-card p-10 border-l-8 border-[var(--brand-accent)] w-full max-w-2xl text-left">
+                        <p class="text-[10px] font-black text-[#888] uppercase mb-4 tracking-widest">Speaking Sync</p>
+                        <p class="text-2xl font-bold text-white italic">"My favorite superhero is... because he/she can..."</p>
+                    </div>
+                </div>
+            `),
+
+            bContextVocab("Symbiote Intel", "Spider-Man is a great <span class='vocab-word' onclick=\"handleVocabClick(this, 'hero')\">hero</span>. He usually tries to <span class='vocab-word' onclick=\"handleVocabClick(this, 'help')\">help</span> the city. But now, he has a black suit. The suit makes him act <span class='vocab-word' onclick=\"handleVocabClick(this, 'crazy')\">crazy</span> and dangerous. His friend Miles says they need to work <span class='vocab-word' onclick=\"handleVocabClick(this, 'together')\">together</span> to save the <span class='vocab-word' onclick=\"handleVocabClick(this, 'building')\">building</span> and stop the monster. Miles believes he can <span class='vocab-word' onclick=\"handleVocabClick(this, 'handle')\">handle</span> the situation."),
+            
+            bDragVocab("System Override", [
+                {id: "hero", text: "Hero", def: "A very brave person who saves others.", question: "Who is a hero in real life?", starter: "In real life, a hero is..."},
+                {id: "help", text: "Help", def: "To make things easier or better for someone.", question: "Do you like to help your friends?", starter: "Yes, I help my friends when..."},
+                {id: "crazy", text: "Crazy", def: "Not normal; wild or dangerous.", question: "What is a crazy thing you want to do?", starter: "A crazy thing I want to do is..."},
+                {id: "together", text: "Together", def: "With another person; not alone.", question: "What do you like to do together with your family?", starter: "Together with my family, I like to..."},
+                {id: "building", text: "Building", def: "A tall place with many floors.", question: "Is your building tall or small?", starter: "My building is..."},
+                {id: "handle", text: "Handle", def: "To control a difficult situation or problem.", question: "Can you handle stress well?", starter: "I can/cannot handle stress well because..."}
+            ]),
+
+            bPreWatch("Quote Analysis", "Miles says: 'You are not yourself.'", "What does it mean when someone is 'not themselves'?", "It means they are acting..."),
+
+            step(TYPES.VIDEO, "Visual Intel", `
+                <div class="max-w-5xl mx-auto w-full flex flex-col items-center py-6 animate-in fade-in">
+                    <p class="text-[10px] font-black text-[var(--brand-accent)] uppercase tracking-[0.5em] mb-8">Intercepted Signal</p>
+                    <div class="video-container w-full shadow-[0_0_60px_rgba(0,0,0,0.8)] border border-white/10">
+                        <iframe src="https://www.youtube.com/embed/9fVYKsEmuRo?rel=0" frameborder="0" allowfullscreen></iframe>
+                    </div>
+                </div>
+            `),
+
+            step(TYPES.WARMUP, "Post-Video Sync", `
+                <div class="max-w-4xl mx-auto flex flex-col items-center justify-center min-h-[50vh] text-center space-y-12 animate-in fade-in">
+                    <div class="text-8xl drop-shadow-2xl">😡</div>
+                    <h2 class="text-5xl md:text-6xl font-black text-[var(--hp-red)] tracking-tighter leading-tight uppercase">Is Peter Parker a good friend in this video?</h2>
+                    <div class="glass-card p-10 border-l-8 border-[var(--hp-red)] w-full max-w-2xl text-left">
+                        <p class="text-[10px] font-black text-[#888] uppercase mb-4 tracking-widest">Speaking Sync</p>
+                        <p class="text-2xl font-bold text-white italic">"No, he is not a good friend here because..."</p>
+                    </div>
+                </div>
+            `),
+
+            bScriptAnalysis("Analysis 01", 
+                ["I need your help.", "Are you sure this isn't something you can handle?", "[I am] the hero here, not you."], 
+                2, 
+                {grammar: "Verb To Be (I am)", logic: "Peter uses 'I am' to talk about himself and his identity.", followup: "Are you a student or a teacher?", starter: "I am a..."}
+            ),
+            bScriptAnalysis("Analysis 02", 
+                ["The hell is going on with Pete?", "[You are] not yourself.", "He is here. Lock down the whole building!"], 
+                1, 
+                {grammar: "Verb To Be (Negative)", logic: "Miles uses 'You are not' to describe Peter's current state.", followup: "Are you tired today?", starter: "Yes, I am... / No, I am not..."}
+            ),
+            bScriptAnalysis("Analysis 03", 
+                ["You are not yourself.", "[He is] here.", "Lock down the whole building!"], 
+                1, 
+                {grammar: "Verb To Be (He is)", logic: "Using 'He is' to talk about a third person's location.", followup: "Where is your best friend right now?", starter: "He/She is at..."}
+            ),
+            bScriptAnalysis("Analysis 04", 
+                ["I know [I can] snap him out of this!", "[We can] fight this together!"], 
+                1, 
+                {grammar: "Modal CAN (Ability)", logic: "Miles uses 'We can' to show they have the ability to fight the monster.", followup: "What is a superpower you wish you could have?", starter: "I wish I could..."}
+            ),
+
+            bSkillTree("Verb To Be (Present)", [
+                {label: "I", ex: "[I am] the hero."},
+                {label: "You / We / They", ex: "[We are] friends."},
+                {label: "He / She / It", ex: "[He is] crazy."}
+            ]),
+
+            bSkillTree("Modal CAN (Ability)", [
+                {label: "Positive (+)", ex: "We [can] fight."},
+                {label: "Negative (-)", ex: "I [cannot] handle this."},
+                {label: "Question (?)", ex: "[Can] you help me?"}
+            ]),
+
+            bCombatTrial("q1", "Strike 1 / 10", "I", "Spider-Man.", ["am", "is", "are"], 0, "Are you a hero at your job?", "Yes, I am... / No, I am not..."),
+            bCombatTrial("q2", "Strike 2 / 10", "He", "my best friend.", ["am", "is", "are"], 1, "Who is your best friend?", "My best friend is..."),
+            bCombatTrial("q3", "Strike 3 / 10", "We", "a good team.", ["am", "is", "are"], 2, "Are you and your friends a good team?", "Yes, we are..."),
+            bCombatTrial("q4", "Strike 4 / 10", "You", "not yourself today.", ["am", "is", "are"], 2, "What do you do when you are sad?", "When I am sad, I..."),
+            bCombatTrial("q5", "Strike 5 / 10", "We", "fight the monster together.", ["can", "am", "are"], 0, "Can you play a musical instrument?", "Yes, I can play... / No, I can't play..."),
+            bCombatTrial("q6", "Strike 6 / 10", "I", "handle this problem alone.", ["cannot", "am not", "is not"], 0, "What is a problem you cannot handle alone?", "I cannot handle..."),
+            bCombatTrial("q7", "Strike 7 / 10", "Spider-Man is a great", ".", ["hero", "crazy", "handle"], 0, "Do you like heroes?", "Yes, I like..."),
+            bCombatTrial("q8", "Strike 8 / 10", "Lock down the", "!", ["building", "together", "hero"], 0, "Is your building big or small?", "My building is..."),
+            bCombatTrial("q9", "Strike 9 / 10", "I can", "this problem.", ["handle", "building", "crazy"], 0, "Can you handle big problems?", "Yes, I can handle..."),
+            bCombatTrial("q10", "Strike 10 / 10", "Peter and Miles", "heroes.", ["are", "is", "am"], 0, "Are they good heroes?", "Yes, they are..."),
+
+            bDecisionClick("The Symbiote Choice", 
+                {icon: "🤝", text: "Save Peter", consequence: "Peter is your friend. You help him.", question: "Are you a good friend?", starter: "Yes, I am a good friend because..."}, 
+                {icon: "💥", text: "Destroy Suit", consequence: "The suit is dangerous. You stop it.", question: "Is the suit bad?", starter: "Yes, the suit is bad because..."}
+            ),
+            bDecisionClick("Hero Style", 
+                {icon: "🦇", text: "Work Alone", consequence: "You fight the monster by yourself. It is very hard.", question: "Is it hard to work alone?", starter: "Yes, it is hard to..."}, 
+                {icon: "👥", text: "Work Together", consequence: "You and your friend are a great team.", question: "Are you a good team player?", starter: "Yes, I am..."}
+            ),
+            bDecisionClick("The Secret", 
+                {icon: "👮", text: "Tell Police", consequence: "The police are normal people. They can't fight the monster.", question: "Can the police handle the Symbiote?", starter: "No, the police cannot..."}, 
+                {icon: "🤫", text: "Keep Secret", consequence: "Miles must fight alone. It is dangerous.", question: "Is it dangerous to fight alone?", starter: "Yes, it is..."}
+            ),
+
+            bSpeaking("Arena", "Describe Spider-Man", ["Hero", "Red and Blue", "Strong", "Can jump"], "Spider-Man is a... He is... He can..."),
+            bSpeaking("Co-Op Arena", "Describe Miles Morales", ["Friend", "Can fight", "Is good"], "Miles is a... He can... He is..."),
+
+            bHomework(),
+
+            bWrap()
+        ];
+
+        // --- ENGINE LOGIC ---
+        function startMission() {
+            document.getElementById('dashboard').classList.add('hidden');
+            document.getElementById('mission-arena').classList.remove('hidden');
+            document.getElementById('nav-console').classList.remove('hidden');
+            renderStep();
+        }
+
+        function goHome() {
+            document.getElementById('dashboard').classList.remove('hidden');
+            document.getElementById('mission-arena').classList.add('hidden');
+            document.getElementById('nav-console').classList.add('hidden');
+            state.current = 0;
+            state.hp = 100;
+            state.bossHp = 100;
+            updateHUD();
+            document.getElementById('whiteboard').classList.remove('active');
+            document.getElementById('lesson-navigator').classList.remove('active');
+        }
+
+        function renderStep() {
+            const step = lessonData[state.current];
+            document.getElementById('console-title').innerText = `Sector ${String(state.current + 1).padStart(2, '0')}`;
+            document.getElementById('console-type').innerText = step.type;
+            document.getElementById('console-counter').innerText = `STEP ${String(state.current + 1).padStart(2, '0')} / ${lessonData.length}`;
+            const percent = ((state.current + 1) / lessonData.length) * 100;
+            document.getElementById('progress-bar').style.width = percent + '%';
+            document.getElementById('mission-content').innerHTML = `<div class="w-full max-w-7xl px-4">${step.html}</div>`;
+            buildLessonNavigator();
+            updateHUD();
+
+            if (step.type === TYPES.DRAG) {
+                setTimeout(setupDragAndDrop, 50);
+            }
+        }
+
+        function nextStep() { if (state.current < lessonData.length - 1) { state.current++; renderStep(); } else { goHome(); } }
+        function prevStep() { if (state.current > 0) { state.current--; renderStep(); } }
+
+        function toggleWhiteboard() { document.getElementById('whiteboard').classList.toggle('active'); }
+        function toggleLessonNavigator() { document.getElementById('lesson-navigator').classList.toggle('active'); }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => { console.error(err.message); });
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen();
+            }
+        }
+
+        function revealIntel(element, grammar, logic, followup, starter) {
+            document.querySelectorAll('.script-item').forEach(b => b.classList.remove('active'));
+            element.classList.add('active');
+            
+            document.getElementById('a-grammar').innerText = grammar;
+            document.getElementById('a-logic').innerText = logic;
+            document.getElementById('a-question').innerText = followup;
+            document.getElementById('a-starter').innerText = `Starter: "${starter}"`;
+            
+            const reveal = document.getElementById('reveal-content');
+            if(reveal) {
+                reveal.classList.remove('hidden');
+                setTimeout(() => reveal.classList.remove('opacity-0', 'translate-x-8'), 10);
+            }
+        }
+
+        function hideIntel() {
+            document.querySelectorAll('.script-item').forEach(b => b.classList.remove('active'));
+            const reveal = document.getElementById('reveal-content');
+            if(reveal) {
+                reveal.classList.add('opacity-0', 'translate-x-8');
+                setTimeout(() => reveal.classList.add('hidden'), 300);
+            }
+        }
+
+        function activateSkillNode(element, index) {
+            const node = element.querySelector('.skill-node');
+            const content = element.querySelector('.node-content');
+            if(node.classList.contains('locked')) {
+                node.classList.remove('locked');
+                node.classList.add('active');
+                content.classList.remove('hidden');
+                content.classList.add('fade-in');
+            }
+        }
+
+        function handleCombatTrial(id, row, isCorrect, text, followup, starter) {
+            if(row.parentElement.classList.contains('locked')) return;
+            const parent = row.parentElement;
+            parent.classList.add('locked');
+            Array.from(parent.children).forEach(c => c.classList.add('opacity-30', 'pointer-events-none'));
+            row.classList.remove('opacity-30');
+            
+            if(isCorrect) {
+                dealDamageToBoss(13);
+                const blank = document.getElementById(`quiz-blank-${id}`);
+                if(blank) { blank.innerText = text; blank.classList.remove('border-b-4'); }
+                row.classList.add('correct');
+                document.getElementById(`followup-box-${id}`).classList.remove('hidden');
+            } else {
+                takeDamage(20);
+                row.classList.add('wrong');
+            }
+        }
+
+        function handleDecisionClick(btn, consequence, question, starter) {
+            const container = btn.parentElement;
+            Array.from(container.children).forEach(c => {
+                c.classList.add('opacity-40', 'scale-95');
+                c.classList.remove('border-[var(--brand-accent)]', 'border-[var(--hp-red)]');
+            });
+            btn.classList.remove('opacity-40', 'scale-95');
+            btn.classList.add('border-[var(--brand-accent)]');
+
+            const resultBox = btn.closest('.max-w-5xl').querySelector('#decision-result');
+            resultBox.querySelector('#decision-consequence').innerText = consequence;
+            resultBox.querySelector('#decision-question').innerText = question;
+            resultBox.querySelector('#decision-starter').innerText = `Starter: "${starter}"`;
+            resultBox.classList.remove('hidden');
+        }
+
+        function buildLessonNavigator() {
+            const list = document.getElementById('nav-steps-list');
+            if (!list) return;
+            list.innerHTML = '';
+            lessonData.forEach((step, i) => {
+                const btn = document.createElement('button');
+                btn.className = `w-full text-left p-4 rounded-xl flex items-center gap-4 transition-all ${i === state.current ? 'bg-[var(--brand-accent)] text-black font-black' : 'text-[#555] hover:bg-white/5'}`;
+                btn.innerHTML = `<span class="w-8 text-[8px] font-mono">${String(i+1).padStart(2, '0')}</span><div class="flex flex-col truncate"><span class="text-[10px] truncate uppercase font-black tracking-tight">${step.title}</span></div>`;
+                btn.onclick = () => { state.current = i; renderStep(); toggleLessonNavigator(); };
+                list.appendChild(btn);
+            });
+        }
+
+        // HYBRID DRAG/CLICK SYSTEM
+        let selectedWordId = null;
+
+        function setupDragAndDrop() {
+            const draggables = document.querySelectorAll('.draggable-word');
+            const dropZones = document.querySelectorAll('.drop-zone');
+
+            draggables.forEach(draggable => {
+                draggable.addEventListener('dragstart', (e) => {
+                    selectedWordId = draggable.getAttribute('data-word');
+                    e.dataTransfer.setData('text/plain', selectedWordId);
+                    setTimeout(() => draggable.classList.add('opacity-50'), 0);
+                });
+                draggable.addEventListener('dragend', () => {
+                    draggable.classList.remove('opacity-50');
+                });
+
+                // Mobile/Click Select
+                draggable.addEventListener('click', () => {
+                    draggables.forEach(d => d.classList.remove('text-[var(--brand-accent)]', 'scale-110'));
+                    selectedWordId = draggable.getAttribute('data-word');
+                    draggable.classList.add('text-[var(--brand-accent)]', 'scale-110');
+                });
+            });
+
+            dropZones.forEach(zone => {
+                zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('hovered'); });
+                zone.addEventListener('dragleave', () => { zone.classList.remove('hovered'); });
+                zone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    zone.classList.remove('hovered');
+                    handleDrop(zone);
+                });
+
+                // Mobile/Click Drop
+                zone.addEventListener('click', () => {
+                    if (selectedWordId) {
+                        handleDrop(zone);
+                    }
+                });
+            });
+        }
+
+        function handleDrop(zone) {
+            const targetId = zone.getAttribute('data-target');
+            if (selectedWordId === targetId) {
+                const draggedElement = document.getElementById('word-' + selectedWordId);
+                const targetArea = document.getElementById('target-' + targetId);
+                
+                targetArea.innerHTML = '';
+                targetArea.appendChild(draggedElement);
+                
+                draggedElement.className = 'text-[var(--brand-accent)] font-black text-2xl uppercase tracking-widest';
+                draggedElement.setAttribute('draggable', 'false');
+                
+                zone.classList.remove('cursor-pointer');
+                
+                const followup = document.getElementById('followup-' + targetId);
+                if (followup) {
+                    followup.classList.remove('hidden');
+                    followup.classList.add('animate-in', 'fade-in');
+                }
+                gainXP(50);
+                selectedWordId = null;
+            } else if (selectedWordId) {
+                takeDamage(10);
+                const originalBg = zone.style.background;
+                zone.style.background = 'rgba(255, 77, 77, 0.1)';
+                setTimeout(() => {
+                    zone.style.background = originalBg;
+                }, 400);
+            }
+        }
+
+        window.onload = updateHUD;
+    </script>
+</body>
+</html>
